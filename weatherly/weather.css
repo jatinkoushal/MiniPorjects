@@ -65,7 +65,7 @@ header {
 }
 
 input:checked + .slider {
-  background-color: #4caf50;
+  background-color: #007BFF;
 }
 
 input:checked + .slider:before {
@@ -134,7 +134,7 @@ h2, h3 {
 }
 
 .day-card {
-  min-width: 20%;
+  max-width: 27%;
   background-color: #fff;
   padding: 10px;
   border-radius: 8px;
