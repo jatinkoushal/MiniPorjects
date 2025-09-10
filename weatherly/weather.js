@@ -1,11 +1,70 @@
+function applyCardTheme() {
+  const themeInput = document.getElementById('theme-switch');
+  if (themeInput && themeInput.checked) {
+    document.querySelectorAll('.day-card').forEach(card => {
+      card.style.backgroundColor = '#423f3fff';
+    });
+    document.querySelectorAll('.hour').forEach(card => {
+      card.style.backgroundColor = '#2e2d2dff';
+    });
+  } else {
+    document.querySelectorAll('.day-card').forEach(card => {
+      card.style.backgroundColor = '#fff';
+    });
+    document.querySelectorAll('.hour').forEach(card => {
+      card.style.backgroundColor = '#fff';
+    });
+  }
+}
 const myKey = '8d645c003dc54b9882293316250609';
 let defName = 'Jalandhar', defRegion = '', defCountry = '';
 window.addEventListener('load', () => {
   renderUi(defName, defRegion, defCountry);
 });
 
+// Loader HTML injection (only once)
+function ensureLoader() {
+  if (!document.getElementById('loader-card')) {
+    const loader = document.createElement('div');
+    loader.className = 'loader';
+    loader.id = 'loader-card';
+    loader.innerHTML = `
+<div class="loader-container">
+<div class="spinner"></div>
+<div class="loading-text">Loading...</div>
+</div>
+`;
+    document.body.appendChild(loader);
+  }
+}
+
+function showLoader() {
+  ensureLoader();
+  document.getElementById('loader-card').style.display = 'flex';
+  const mainContent = document.querySelector('.container');
+  if (mainContent) mainContent.classList.add('blurred');
+}
+
+function hideLoader() {
+  const loader = document.getElementById('loader-card');
+  if (loader) loader.style.display = 'none';
+  const mainContent = document.querySelector('.container');
+  if (mainContent) mainContent.classList.remove('blurred');
+}
+
 function renderUi(locName, locRegion, locCountry) {
-  document.body.innerHTML = '';
+  // Remove all children except loader if present
+  Array.from(document.body.children).forEach(child => {
+    if (!child.classList || !child.classList.contains('loader')) {
+      document.body.removeChild(child);
+    }
+  });
+  ensureLoader();
+  showLoader();
+  // Create and append container
+  const container = document.createElement('div');
+  container.className = 'container';
+  document.body.appendChild(container);
   fetch(`https://api.weatherapi.com/v1/current.json?key=${myKey}&q=${locName} ${locRegion} ${locCountry}`)
     .then((rawvalue) => {
       return rawvalue.json()
@@ -22,13 +81,12 @@ function renderUi(locName, locRegion, locCountry) {
       const feelsLikeC = value.current.feelslike_c;
       const feelsLikeF = value.current.feelslike_f;
       const pressureMb = value.current.pressure_mb;
-      const container = document.createElement('div');
-      container.className = 'container';
-      document.body.appendChild(container);
+      // ...existing code...
 
       const title = document.createElement('title');
       title.textContent = 'Weatherly ⛅';
       document.head.appendChild(title);
+      // ...existing code...
       // ---------- Header ----------
       const header = document.createElement('header');
       container.appendChild(header);
@@ -230,6 +288,9 @@ function renderUi(locName, locRegion, locCountry) {
           updated.textContent = `Last Updated: ${lastUpdated}`;
           footer.appendChild(updated);
 
+          // ...existing code...
+          hideLoader();
+
           // 7-Day Forecast rendering function
           function renderForecastCards(unit) {
             forecastCards.innerHTML = '';
@@ -247,6 +308,13 @@ function renderUi(locName, locRegion, locCountry) {
               dayCard.appendChild(day2);
               forecastCards.appendChild(dayCard);
             });
+            // Apply dark mode style if needed
+            const themeInput = document.getElementById('theme-switch');
+            if (themeInput && themeInput.checked) {
+              document.querySelectorAll('.day-card').forEach(card => {
+                card.style.backgroundColor = '#423f3fff';
+              });
+            }
           }
 
           // Hourly Forecast rendering function
@@ -270,6 +338,13 @@ function renderUi(locName, locRegion, locCountry) {
               HourCard.appendChild(tempHour);
               hourlyScroll.appendChild(HourCard);
             });
+            // Apply dark mode style if needed
+            const themeInput = document.getElementById('theme-switch');
+            if (themeInput && themeInput.checked) {
+              document.querySelectorAll('.hour').forEach(card => {
+                card.style.backgroundColor = '#2e2d2dff';
+              });
+            }
           }
 
           // Initial render with Celsius
@@ -285,63 +360,23 @@ function renderUi(locName, locRegion, locCountry) {
             temp.textContent = unitInput.checked
               ? `Temperature: ${temperatureF}°F | Feels Like: ${feelsLikeF}°F`
               : `Temperature: ${temperatureC}°C | Feels Like: ${feelsLikeC}°C`;
-          });
-
-          // 7-Day Forecast rendering function
-          function renderForecastCards(unit) {
-            forecastCards.innerHTML = '';
-            forecastData.forEach(forecast => {
-              const dayCard = document.createElement('div');
-              dayCard.className = 'day-card';
-              const day1 = document.createElement('img');
-              day1.src = forecast.day.condition.icon;
-              day1.alt = forecast.day.condition.text;
-              const day2 = document.createElement('p');
-              day2.textContent = unit === 'F'
-                ? `${forecast.day.maxtemp_f}°F / ${forecast.day.mintemp_f}°F`
-                : `${forecast.day.maxtemp_c}°C / ${forecast.day.mintemp_c}°C`;
-              dayCard.appendChild(day1);
-              dayCard.appendChild(day2);
-              forecastCards.appendChild(dayCard);
-            });
-          }
-
-          // Hourly Forecast rendering function
-          function renderHourlyCards(unit) {
-            hourlyScroll.innerHTML = '';
-            hourlyData.forEach(hourData => {
-              const HourCard = document.createElement('div');
-              HourCard.className = 'hour';
-              const time = document.createElement('p');
-              time.textContent = hourData.time.split(' ')[1];
-              const icon = document.createElement('img');
-              icon.src = hourData.condition.icon;
-              icon.alt = hourData.condition.text;
-              const tempHour = document.createElement('p');
-              tempHour.className = 'temp-hour';
-              tempHour.textContent = unit === 'F'
-                ? `${hourData.temp_f}°F`
-                : `${hourData.temp_c}°C`;
-              HourCard.appendChild(time);
-              HourCard.appendChild(icon);
-              HourCard.appendChild(tempHour);
-              hourlyScroll.appendChild(HourCard);
-            });
-          }
-
-          // Initial render with Celsius
-          renderForecastCards('C');
-          renderHourlyCards('C');
-
-          // Add event listener to unit switch
-          unitInput.addEventListener('change', function () {
-            const unit = unitInput.checked ? 'F' : 'C';
-            renderForecastCards(unit);
-            renderHourlyCards(unit);
-            unitText.textContent = unitInput.checked ? '°F' : '°C';
-            temp.textContent = unitInput.checked
-              ? `Temperature: ${temperatureF}°F | Feels Like: ${feelsLikeF}°F`
-              : `Temperature: ${temperatureC}°C | Feels Like: ${feelsLikeC}°C`;
+            // Always reapply card background color based on theme
+            const themeInput = document.getElementById('theme-switch');
+            if (themeInput && themeInput.checked) {
+              document.querySelectorAll('.day-card').forEach(card => {
+                card.style.backgroundColor = '#423f3fff';
+              });
+              document.querySelectorAll('.hour').forEach(card => {
+                card.style.backgroundColor = '#2e2d2dff';
+              });
+            } else {
+              document.querySelectorAll('.day-card').forEach(card => {
+                card.style.backgroundColor = '#fff';
+              });
+              document.querySelectorAll('.hour').forEach(card => {
+                card.style.backgroundColor = '#fff';
+              });
+            }
           });
           // 7-Day Forecast rendering function
           function renderForecastCards(unit) {
@@ -360,6 +395,7 @@ function renderUi(locName, locRegion, locCountry) {
               dayCard.appendChild(day2);
               forecastCards.appendChild(dayCard);
             });
+            applyCardTheme();
           }
 
           // Hourly Forecast rendering function
@@ -383,6 +419,7 @@ function renderUi(locName, locRegion, locCountry) {
               HourCard.appendChild(tempHour);
               hourlyScroll.appendChild(HourCard);
             });
+            applyCardTheme();
           }
 
           // Initial render with Celsius
@@ -398,6 +435,7 @@ function renderUi(locName, locRegion, locCountry) {
             temp.textContent = unitInput.checked
               ? `Temperature: ${temperatureF}°F | Feels Like: ${feelsLikeF}°F`
               : `Temperature: ${temperatureC}°C | Feels Like: ${feelsLikeC}°C`;
+            applyCardTheme();
           });
 
           const input = document.querySelector('#theme-switch');
@@ -411,26 +449,15 @@ function renderUi(locName, locRegion, locCountry) {
               body.style.backgroundColor = '#111111dc';
               container.style.backgroundColor = '#666565ff';
               container.style.color = 'white';
-              dayCard.forEach((card) => {
-                card.style.backgroundColor = '#423f3fff';
-              });
-              hourCard.forEach((card) => {
-                card.style.backgroundColor = "#2e2d2dff";
-              });
               themeText.textContent = 'Dark';
             }
             else {
               body.style.backgroundColor = `white`;
               container.style.backgroundColor = '#f5f5f5';
               container.style.color = 'black';
-              dayCard.forEach((card) => {
-                card.style.backgroundColor = '#fff';
-              });
-              hourCard.forEach((card) => {
-                card.style.backgroundColor = "#fff";
-              });
               themeText.textContent = 'Light';
             }
+            applyCardTheme();
           });
 
           const degChange = document.querySelector('#unit-switch');
@@ -453,7 +480,6 @@ function renderUi(locName, locRegion, locCountry) {
             fetch(`https://api.weatherapi.com/v1/search.json?key=${myKey}&q=${inputValue}`)
               .then((res) => res.json())
               .then((data) => {
-                console.log(data);
 
                 const found = data.find((value) => {
                   const url = value.url.toLowerCase();
@@ -480,13 +506,16 @@ function renderUi(locName, locRegion, locCountry) {
             handleSearch();
           });
         });
+      hideLoader();
       return weatherIcon;
     })
     .then((weatherIcon) => {
       document.querySelector('.current-weather img').setAttribute('src', weatherIcon);
       document.querySelector('header img').setAttribute('src', weatherIcon);
+      hideLoader();
     })
     .catch((err) => {
       console.log(err);
+      hideLoader();
     });
 }
